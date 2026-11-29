@@ -1,11 +1,25 @@
-<div align="center">
+# GameNight
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Mobile-first family game scorekeeper. Skyjo Classic is built in; family groups can define custom cumulative-score games.
 
-  <h1>Built with AI Studio</h2>
+## Features
+- Supabase email/password accounts, private family groups and invitation codes.
+- Account-free player roster, shared history and per-player wins.
+- Skyjo: 2–8 players, raw round points, positive finisher doubling when not the unique lowest, automatic finish at 100, lowest total wins, tied winners.
+- Custom games: high or low total wins; target points, fixed round count, or manual end.
+- Saved scorecards, resume, optimistic concurrency checking, undo latest round and manual completion.
+- Rules and roster are snapshotted per game to preserve historical meaning.
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+## Start
+Serve the repository root as static files, e.g. `python -m http.server 8000`; open http://localhost:8000. The app loads the pinned Supabase JS client from esm.sh. Production hosting requires HTTPS, allowed auth redirect URLs, and email confirmation settings appropriate to your environment. Cloudflare Pages can host these static files without a build command.
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+The project connection uses only the public publishable key. No privileged keys are present. The SQL schema in `supabase/schema.sql` installs prefixed tables, RLS and group-join RPC. Apply once to a clean compatible project; do not reapply to an existing schema. Existing OurStory legacy tables are not dropped.
 
-</div>
+## Checks
+`node tests/scoring.test.mjs`
+`node --check app.js` (with package.json type module).
+
+## Scope
+MVP: account signup/signin, groups, players, custom cumulative games, Skyjo scoring, history. No card simulation, per-card entry, guest device-only mode, group removal/ownership transfer, invitation rotation, password reset UI, offline queue, or native mobile app yet. Group members are trusted collaborators who can add games and edit scorecards. Completed games may be reopened by undoing the last round. Totals and penalties are computed on the client; server enforces group access, structural checks and version conflicts. End-to-end auth/browser and multi-device testing required before public deployment.
+
+Skyjo rules reference: https://magilano.com/en/products/skyjo ; https://www.philibertnet.com/fr/product/attachment/5943

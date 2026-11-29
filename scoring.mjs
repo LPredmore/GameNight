@@ -1,0 +1,17 @@
+export const SKYJO=Object.freeze({"id":"skyjo","name":"Skyjo","win_direction":"low","end_mode":"target","target":100,"min_players":2,"max_players":8,"kind":"skyjo"});
+export function totals(session){return Object.fromEntries(session.players.map(p=>[p.id,session.rounds.reduce((sum,r)=>sum+r.adjusted[p.id],0)]))}
+export function scoreRound(session,raw,finisher=null){
+ if(session.status!=="active")throw Error("This game is finished.");
+ const ids=session.players.map(p=>p.id);
+ if(ids.length<session.rules.min_players||ids.length>session.rules.max_players)throw Error("Invalid number of players.");
+ if(Object.keys(raw).length!==ids.length||ids.some(id=>!Number.isSafeInteger(raw[id])||Math.abs(raw[id])>1000000))throw Error("Enter a whole-number score for every player.");
+ const adjusted={...raw};
+ if(session.rules.kind==="skyjo"){
+  if(!ids.includes(finisher))throw Error("Choose who ended the round.");
+  if(ids.some(id=>raw[id]<-24||raw[id]>144))throw Error("Skyjo scores must be between -24 and 144 before penalties.");
+  if(raw[finisher]>0&&ids.some(id=>id!==finisher&&raw[id]<=raw[finisher]))adjusted[finisher]*=2;
+ }else if(finisher!==null)throw Error("Unexpected round finisher.");
+ return {raw:{...raw},adjusted,finisher,recorded_at:new Date().toISOString()};
+}
+export function isComplete(session){const rules=session.rules, scores=Object.values(totals(session));return session.rounds.length>0&&(rules.end_mode==="target"&&scores.some(n=>n>=rules.target)||rules.end_mode==="rounds"&&session.rounds.length>=rules.target)}
+export function leaders(session){const scores=totals(session), values=Object.values(scores);if(!values.length)return [];const best=session.rules.win_direction==="low"?Math.min(...values):Math.max(...values);return session.players.filter(p=>scores[p.id]===best)}

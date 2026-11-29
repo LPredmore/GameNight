@@ -1,0 +1,8 @@
+{
+  "name": "gamenight",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/scoring.test.mjs"
+  }
+}

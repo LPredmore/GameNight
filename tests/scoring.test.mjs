@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {SKYJO,totals,scoreRound,isComplete,leaders} from '../scoring.mjs';
+const s={rules:SKYJO,players:[{id:'a',name:'A'},{id:'b',name:'B'}],rounds:[],status:'active'};
+assert.equal(scoreRound(s,{a:10,b:10},'a').adjusted.a,20);
+assert.equal(scoreRound(s,{a:5,b:10},'a').adjusted.a,5);
+assert.equal(scoreRound(s,{a:-2,b:-4},'a').adjusted.a,-2);
+assert.equal(scoreRound(s,{a:0,b:-4},'a').adjusted.a,0);
+const f={...s,rounds:[scoreRound(s,{a:50,b:8},'a')]};
+assert.equal(totals(f).a,100);assert.equal(isComplete(f),true);assert.equal(leaders(f)[0].id,'b');
+assert.equal(leaders({...s,rounds:[scoreRound(s,{a:-1,b:-1},'a')]}).length,2);
+assert.throws(()=>scoreRound(s,{a:5},'a'));
+assert.throws(()=>scoreRound(s,{a:5,b:10},null));
+const c={...s,rules:{...SKYJO,kind:'custom',win_direction:'high',end_mode:'rounds',target:1}};
+const cf={...c,rounds:[scoreRound(c,{a:-10,b:25})]};
+assert.equal(isComplete(cf),true);assert.equal(leaders(cf)[0].id,'b');
+console.log('Scoring tests passed.');
