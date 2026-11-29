@@ -4,15 +4,15 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-audit --no-fund
-      - name: Record dependency lock for initial setup
-        run: node -e "const s=require('fs').readFileSync('package-lock.json','utf8');for(let i=0;i<s.length;i+=1000)console.log('GN_LOCKFILE:'+JSON.stringify(s.slice(i,i+1000)))"
+          cache: npm
+      - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
