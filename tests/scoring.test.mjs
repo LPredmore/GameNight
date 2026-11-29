@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {SKYJO,totals,scoreRound,isComplete,leaders,withTarget,validateGameTemplate} from '../scoring.mjs';
+import {SKYJO,totals,scoreRound,isComplete,leaders,withTarget,validateGameTemplate} from '../src/game-night/scoring.mjs';
 const s={rules:SKYJO,players:[{id:'a',name:'A'},{id:'b',name:'B'}],rounds:[],status:'active'};
 assert.equal(scoreRound(s,{a:10,b:10},'a').adjusted.a,20);
 assert.equal(scoreRound(s,{a:5,b:10},'a').adjusted.a,5);

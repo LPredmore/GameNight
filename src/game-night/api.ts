@@ -1,0 +1,43 @@
+import type {SupabaseClient} from '@supabase/supabase-js'
+import type {Game,Player,Scorecard,Standing,GameSettings} from './types'
+import {validateGameTemplate} from './scoring.mjs'
+function checked<T>(r:{data:T;error:unknown}):T{if(r.error)throw r.error;return r.data}
+export function errorText(error:unknown){return typeof error==='object'&&error!==null&&'message' in error?String(error.message):String(error||'Something went wrong.')}
+export const HISTORY_PAGE=25
+export function createGameNightApi(db:SupabaseClient,familyId:string){
+ const scope=(table:string)=>db.from(table).select('*').eq('family_id',familyId)
+ return {
+ async load(){
+  checked(await db.rpc('gn_sync_family_players',{p_family_id:familyId}))
+  const [games,players,settings,active,history,members]=await Promise.all([
+   db.from('gn_games').select('*').order('name'),
+   scope('gn_players').order('name'),scope('gn_family_game_settings'),
+   scope('gn_sessions').eq('status','active').order('created_at',{ascending:false}),
+   db.from('gn_sessions').select('*',{count:'exact'}).eq('family_id',familyId).eq('status','completed').order('finished_at',{ascending:false}).order('id').range(0,HISTORY_PAGE-1),
+   db.from('family_memberships').select('user_id').eq('family_id',familyId)
+  ])
+  const roster=checked(players) as Player[]
+  const current=new Set((checked(members)??[]).map(m=>m.user_id))
+  return {games:checked(games) as Game[],players:roster,settings:checked(settings) as GameSettings[],active:checked(active) as Scorecard[],history:checked(history) as Scorecard[],historyCount:history.count??0,current}
+ },
+ async historyPage(page:number){const r=await db.from('gn_sessions').select('*',{count:'exact'}).eq('family_id',familyId).eq('status','completed').order('finished_at',{ascending:false}).order('id').range(page*HISTORY_PAGE,(page+1)*HISTORY_PAGE-1);return {rows:checked(r) as Scorecard[],count:r.count??0}},
+ async leaderboard(gameId:string,from:string,to:string,min:number){return checked(await db.rpc('gn_leaderboard',{p_family_id:familyId,p_from:from||null,p_to:to||null,p_game_id:gameId||null,p_min_games:min})) as Standing[]},
+ async start(gameId:string,players:string[],target:number|null){return checked(await db.rpc('gn_start_game',{p_family_id:familyId,p_game_id:gameId,p_player_ids:players,p_target:target})) as string},
+ async update(card:Scorecard,changes:Partial<Pick<Scorecard,'rounds'|'status'|'rules'>>){
+  const result=checked(await db.from('gn_sessions').update({...changes,revision:card.revision+1}).eq('family_id',familyId).eq('id',card.id).eq('revision',card.revision).select('*').maybeSingle())
+  if(!result)throw Error('This scorecard changed on another device. Refresh it before saving again.')
+  return result as Scorecard
+ },
+ async saveGame(draft:Record<string,unknown>,existing?:Game){
+  const values=validateGameTemplate(draft)
+  if(existing){
+   const data=checked(await db.from('gn_games').update({...values,revision:existing.revision+1}).eq('family_id',familyId).eq('id',existing.id).eq('revision',existing.revision).select('id').maybeSingle())
+   if(!data)throw Error('Game settings changed. Refresh and try again.')
+  }else checked(await db.from('gn_games').insert({family_id:familyId,...values}))
+ },
+ async setDefault(gameId:string,target:number){checked(await db.from('gn_family_game_settings').upsert({family_id:familyId,game_id:gameId,default_target:target},{onConflict:'family_id,game_id'}))},
+ async resetDefault(gameId:string){checked(await db.from('gn_family_game_settings').delete().eq('family_id',familyId).eq('game_id',gameId))},
+ async addGuest(name:string){checked(await db.from('gn_players').insert({family_id:familyId,name:name.trim()}))},
+ async editPlayer(playerId:string,changes:Partial<Pick<Player,'name'|'archived'>>){const r=checked(await db.from('gn_players').update(changes).eq('family_id',familyId).eq('id',playerId).select('id').maybeSingle());if(!r)throw Error('Player not found.')}
+ }
+}

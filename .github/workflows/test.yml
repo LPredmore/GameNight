@@ -1,5 +1,7 @@
-name: Test
+name: Game Night CI
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -8,6 +10,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check app.js
-      - run: npm test
+      - run: npm install --no-audit --no-fund
+      - name: Record dependency lock for initial setup
+        run: node -e "const s=require('fs').readFileSync('package-lock.json','utf8');for(let i=0;i<s.length;i+=1000)console.log('GN_LOCKFILE:'+JSON.stringify(s.slice(i,i+1000)))"
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser

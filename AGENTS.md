@@ -1,0 +1,2 @@
+# Development boundaries
+Game Night is independently developed here; canonical Family Hub migrations and ledger are ONLY in HomeOps HQ. No direct migration pushes, shared auth config changes, existing family table modifications or production data imports. Feature UI belongs in src/game-night and must accept an injected Supabase client and family object. Preserve HomeOps style classes. All scorecard writes must use revision checks. Never calculate official championship standings in the browser: call gn_leaderboard. Use synthetic test data only.
