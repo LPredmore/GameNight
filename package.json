@@ -1,9 +1,27 @@
 {
-  "name": "gamenight",
+  "name": "homeops-game-night",
   "private": true,
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
-    "test": "node tests/scoring.test.mjs && node tests/game-management.test.mjs",
-    "build": "node scripts/build.mjs"
+    "dev": "vite --host 0.0.0.0",
+    "build": "npm run test && tsc --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "playwright test"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.86.0",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "lucide-react": "0.468.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.0",
+    "@types/react-dom": "19.2.0",
+    "typescript": "5.9.3",
+    "vite": "7.2.0",
+    "@vitejs/plugin-react": "5.1.0",
+    "@playwright/test": "1.57.0"
   }
 }

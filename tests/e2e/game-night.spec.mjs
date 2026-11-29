@@ -1,0 +1,78 @@
+import {test,expect} from '@playwright/test'
+const family='family-qa',user='qa-user',player='p1'
+const games=[{id:'sky',family_id:null,stock_key:'skyjo',name:'Skyjo',kind:'skyjo',win_direction:'low',end_mode:'target',target:100,min_players:2,max_players:8,revision:0},{id:'take',family_id:null,stock_key:'take-5',name:'Take 5',kind:'custom',win_direction:'low',end_mode:'manual',target:null,min_players:2,max_players:12,revision:0}]
+const players=[{id:player,family_id:family,user_id:user,name:'Alex',archived:false},{id:'p2',family_id:family,user_id:null,name:'Taylor',archived:false}]
+test('mobile family game workflow, manual ending and championship',async({page})=>{
+ const sessionUser={id:user,aud:'authenticated',role:'authenticated',email:'qa@example.invalid',app_metadata:{},user_metadata:{homeops_theme:'original'},created_at:'2026-01-01T00:00:00Z'}
+ const token='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.'+Buffer.from(JSON.stringify({sub:user,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})).toString('base64url')+'.signature'
+ const session={access_token:token,refresh_token:'mock-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user:sessionUser}
+ let sessions=[],settings=[]
+ const ok=(route,data,headers={})=>route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify(data)})
+ await page.route('https://lospezrjryokladczfoj.supabase.co/**',async route=>{
+  const req=route.request(),url=new URL(req.url()),p=url.pathname,method=req.method()
+  const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'}
+  if(method==='OPTIONS')return route.fulfill({status:204,headers})
+  if(p==='/auth/v1/token')return ok(route,session,headers)
+  if(p==='/auth/v1/user')return ok(route,sessionUser,headers)
+  if(p.endsWith('/rpc/gn_sync_family_players'))return ok(route,1,headers)
+  if(p.endsWith('/rpc/gn_start_game')){
+   const b=req.postDataJSON(),g=games.find(g=>g.id===b.p_game_id)
+   sessions.push({id:'session-'+sessions.length,family_id:family,game_id:g.id,rules:{...g,target:b.p_target??g.target},players:players.filter(p=>b.p_player_ids.includes(p.id)).map(({id,name})=>({id,name})),rounds:[],status:'active',revision:0,created_at:new Date().toISOString(),finished_at:null})
+   return ok(route,sessions.at(-1).id,headers)
+  }
+  if(p.endsWith('/rpc/gn_leaderboard')){
+   const b=req.postDataJSON();return ok(route,[{player_id:'p2',player_name:'Taylor',game_id:b.p_game_id,game_name:b.p_game_id?'Skyjo':null,win_direction:b.p_game_id?'low':null,games_played:1,total_score:10,average_score:10,average_championship_points:0,wins:1,game_types:1,rule_variants:1,eligible:b.p_min_games<=1,championship_rank:b.p_min_games<=1?1:null}],headers)
+  }
+  if(p.endsWith('/family_memberships'))return ok(route,[{family_id:family,user_id:user,family_groups:{id:family,name:'QA Family',timezone:'America/Chicago'}}],headers)
+  if(p.endsWith('/gn_games')){expect(url.searchParams.get('or')).toBe('(family_id.is.null,family_id.eq.'+family+')');return ok(route,games,headers)}
+  if(p.endsWith('/gn_players'))return ok(route,players,headers)
+  if(p.endsWith('/gn_family_game_settings')){
+   if(method==='POST'){settings=[req.postDataJSON()];return route.fulfill({status:201,headers})}
+   return ok(route,settings,headers)
+  }
+  if(p.endsWith('/gn_sessions')){
+   if(method==='PATCH'){
+    const id=url.searchParams.get('id').slice(3),s=sessions.find(s=>s.id===id)
+    Object.assign(s,req.postDataJSON());s.finished_at=s.status==='completed'?new Date().toISOString():null
+    return ok(route,s,headers)
+   }
+   const rows=sessions.filter(s=>s.status===url.searchParams.get('status')?.slice(3))
+   return ok(route,rows,{...headers,'content-range':rows.length?'0-'+(rows.length-1)+'/'+rows.length:'*/0'})
+  }
+  return route.fulfill({status:404,headers,body:'unexpected route '+p})
+ })
+ await page.goto('/')
+ await page.getByLabel('Email',{exact:true}).fill('qa@example.invalid')
+ await page.getByLabel('Password',{exact:true}).fill('password')
+ await page.getByRole('button',{name:'Sign in',exact:true}).click()
+ await expect(page.getByRole('heading',{name:'Game Night',exact:true})).toBeVisible()
+ await expect(page.getByLabel('Choose family')).toHaveValue(family)
+ await page.getByRole('button',{name:'Manage games'}).click()
+ await page.getByRole('button',{name:'Edit default'}).click()
+ await page.getByLabel('Default target score').fill('150')
+ await page.getByRole('button',{name:'Save changes'}).click()
+ await expect(page.getByText(/Target 150/)).toBeVisible()
+ await page.getByRole('navigation',{name:'Game Night sections'}).getByRole('button',{name:'Play',exact:true}).click()
+ await page.locator('.gn-game-tile').filter({has:page.getByRole('heading',{name:'Skyjo',exact:true})}).getByRole('button',{name:'Play',exact:true}).click()
+ await expect(page.getByLabel('Target score for this game')).toHaveValue('150')
+ await page.getByLabel('Alex',{exact:true}).check()
+ await page.getByLabel('Taylor',{exact:true}).check()
+ await page.getByRole('button',{name:'Start game'}).click()
+ await page.getByLabel('Alex score').fill('20')
+ await page.getByLabel('Taylor score').fill('10')
+ await page.getByLabel('Who ended this round?').selectOption('p1')
+ await page.getByRole('button',{name:'Save round'}).click()
+ await expect(page.getByText('40',{exact:true}).first()).toBeVisible()
+ await page.getByRole('button',{name:'End Game Now'}).click()
+ await page.getByRole('dialog').getByRole('button',{name:'Confirm'}).click()
+ await expect(page.getByRole('heading',{name:'Taylor wins!'})).toBeVisible()
+ await page.getByRole('navigation',{name:'Game Night sections'}).getByRole('button',{name:'Standings'}).click()
+ await expect(page.getByText('Provisional',{exact:true})).toBeVisible()
+ await page.getByLabel('Minimum games to qualify').fill('1')
+ await expect(page.getByRole('heading',{name:'Taylor leads'})).toBeVisible()
+ await page.getByLabel('Competition').selectOption('sky')
+ await expect(page.getByRole('heading',{name:'Skyjo leaderboard'})).toBeVisible()
+ await page.getByRole('navigation',{name:'Game Night sections'}).getByRole('button',{name:'History'}).click()
+ await expect(page.getByRole('button',{name:'View results'})).toBeVisible()
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(391)
+})
