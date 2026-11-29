@@ -7,3 +7,6 @@ Copy `src/game-night/` into HomeOps HQ's src tree. Render `<GameNight db={db} fa
 
 ## Run
 `npm install`, `npm run dev`, `npm run build`, `npm run test:browser`. Public client defaults to Family Hub. The previous deployment is https://dc93e72d.game-night-aih.pages.dev; previous standalone data and its accounts remain unchanged. No automatic import or mapping. Use the existing HomeOps account on the new site.
+
+## Additional stock games
+Qwirkle, Sequence, Trio, Mille Bornes, Blank Slate and Drawful 2 (Netflix). Sequence and Trio record a winner instead of invented numerical placements; their individual-game standings show win rate. Equal-sized teams are supported for Sequence, Trio and Mille Bornes, with championship points normalized by competing sides. Mille Bornes defaults to modern 1,000-mile race scoring. Drawful 2 records the final displayed scores manually; no Netflix integration. Family Hub migration is maintained in HomeOps HQ.

@@ -4,3 +4,5 @@
 /* Match HomeOps appearance overrides using semantic classes; themed dark screens retain legibility. */
 .shell[data-appearance]:not([data-appearance=original]) .gn-module :is(.gn-game-tile,.gn-score-tile,.gn-player-choice,.gn-table-scroll,.gn-examples>div){border-color:currentColor}
 .shell[data-appearance]:not([data-appearance=original]) .gn-module :is(.gn-tabs button.active,.gn-leading,.gn-result-banner,.gn-player-choice.chosen,.gn-table thead th){background:#e7f2e4;color:#285d3d}
+
+.gn-team-setup{border:1px solid #dce7dc;border-radius:12px;padding:14px;margin-bottom:14px}.gn-mark-qwirkle{background:#e8e0f3;color:#78549d}.gn-mark-sequence{background:#dfebf5;color:#3e698d}.gn-mark-trio{background:#f9e5cf;color:#9f692c}.gn-mark-mille-bornes{font-size:14px;background:#e1ece4;color:#3c7351}.gn-mark-blank-slate{background:#edf0df;color:#6e773f}.gn-mark-drawful-2{background:#f5dfeb;color:#995476}.gn-score-tile span small{margin-top:4px;opacity:.8}

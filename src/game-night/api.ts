@@ -22,7 +22,7 @@ export function createGameNightApi(db:SupabaseClient,familyId:string){
  },
  async historyPage(page:number){const r=await db.from('gn_sessions').select('*',{count:'exact'}).eq('family_id',familyId).eq('status','completed').order('finished_at',{ascending:false}).order('id').range(page*HISTORY_PAGE,(page+1)*HISTORY_PAGE-1);return {rows:checked(r) as Scorecard[],count:r.count??0}},
  async leaderboard(gameId:string,from:string,to:string,min:number){return checked(await db.rpc('gn_leaderboard',{p_family_id:familyId,p_from:from||null,p_to:to||null,p_game_id:gameId||null,p_min_games:min})) as Standing[]},
- async start(gameId:string,players:string[],target:number|null){return checked(await db.rpc('gn_start_game',{p_family_id:familyId,p_game_id:gameId,p_player_ids:players,p_target:target})) as string},
+ async start(gameId:string,players:string[],target:number|null,teams?:Record<string,number>){const params={p_family_id:familyId,p_game_id:gameId,p_player_ids:players,p_target:target};return checked(await (teams?db.rpc('gn_start_team_game',{...params,p_teams:teams}):db.rpc('gn_start_game',params))) as string},
  async update(card:Scorecard,changes:Partial<Pick<Scorecard,'rounds'|'status'|'rules'>>){
   const result=checked(await db.from('gn_sessions').update({...changes,revision:card.revision+1}).eq('family_id',familyId).eq('id',card.id).eq('revision',card.revision).select('*').maybeSingle())
   if(!result)throw Error('This scorecard changed on another device. Refresh it before saving again.')
