@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {SKYJO,totals,scoreRound,isComplete,leaders,withTarget} from '../scoring.mjs';
+import {SKYJO,totals,scoreRound,isComplete,leaders,withTarget,validateGameTemplate} from '../scoring.mjs';
 const s={rules:SKYJO,players:[{id:'a',name:'A'},{id:'b',name:'B'}],rounds:[],status:'active'};
 assert.equal(scoreRound(s,{a:10,b:10},'a').adjusted.a,20);
 assert.equal(scoreRound(s,{a:5,b:10},'a').adjusted.a,5);
@@ -32,3 +32,16 @@ const dip={...s,rules:withTarget(SKYJO,150),rounds:[{adjusted:{a:100,b:10}},{adj
 assert.equal(isComplete({...dip,rules:withTarget(SKYJO,90)}),false);
 assert.equal(isComplete({...dip,rules:withTarget(SKYJO,90),rounds:dip.rounds.slice(0,-1)}),true);
 console.log('Target override tests passed.');
+
+const draft={name:" Rummy ",win_direction:"low",end_mode:"target",target:"200",min_players:"2",max_players:"6"};
+const v=validateGameTemplate(draft);
+assert.deepEqual(v,{name:"Rummy",win_direction:"low",end_mode:"target",target:200,min_players:2,max_players:6});
+assert.equal(validateGameTemplate({...draft,end_mode:"manual",target:""}).target,null);
+assert.throws(()=>validateGameTemplate({...draft,target:""}));
+assert.throws(()=>validateGameTemplate({...draft,end_mode:"rounds",target:1001}));
+assert.throws(()=>validateGameTemplate({...draft,min_players:7}));
+assert.throws(()=>validateGameTemplate({...draft,name:" "}));
+assert.throws(()=>validateGameTemplate({...draft,win_direction:"invalid"}));
+assert.equal(withTarget(SKYJO,150).target,150);
+assert.equal(SKYJO.target,100);
+console.log("Game template validation passed.");

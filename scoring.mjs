@@ -23,3 +23,18 @@ export function withTarget(rules,value){
  if(!Number.isSafeInteger(target)||target<1||target>1000000)throw Error("Target score must be a whole number from 1 to 1,000,000.");
  return {...rules,target};
 }
+
+export function validateGameTemplate(draft){
+ const name=String(draft.name??"").trim();
+ if(!name||name.length>80)throw Error("Enter a game name of 1–80 characters.");
+ const {win_direction,end_mode}=draft;
+ if(!["low","high"].includes(win_direction)||!["manual","target","rounds"].includes(end_mode))throw Error("Choose valid game rules.");
+ function whole(v,min,max,message){
+  if(v===null||v===undefined||typeof v==="boolean"||String(v).trim()==="")throw Error(message);
+  const n=Number(v);if(!Number.isSafeInteger(n)||n<min||n>max)throw Error(message);return n;
+ }
+ const min_players=whole(draft.min_players,1,20,"Minimum players must be a whole number from 1 to 20.");
+ const max_players=whole(draft.max_players,min_players,20,"Maximum players must be at least the minimum and no more than 20.");
+ const target=end_mode==="manual"?null:whole(draft.target,1,end_mode==="rounds"?1000:1000000,end_mode==="rounds"?"Enter 1–1,000 rounds.":"Enter a target score from 1 to 1,000,000.");
+ return {name,win_direction,end_mode,target,min_players,max_players};
+}

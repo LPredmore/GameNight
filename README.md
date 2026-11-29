@@ -29,3 +29,6 @@ Build command: `npm run build`; output directory: `dist`; production branch: `ma
 
 ### Target score overrides
 Target-score game templates store a default. Each new session can override the default and active sessions can update their own target without changing the template. Lowering the target to a reached total completes the session after confirmation. Undo recalculates completion against the current target. Apply `supabase/target_overrides.sql` after the original scorecard validation migration.
+
+### Editing game templates
+Family members can edit custom game names, scoring direction, end condition, default target/round count and player limits. Skyjo has a per-family editable default target; official rules remain fixed. Templates are independent of existing session snapshots. Apply `supabase/edit_game_templates.sql` after the target overrides migration. Custom edits use revision checking.
