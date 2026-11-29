@@ -1,7 +1,9 @@
 import {test,expect} from '@playwright/test'
 const family='family-qa',user='qa-user',player='p1'
 const games=[{id:'sky',family_id:null,stock_key:'skyjo',name:'Skyjo',kind:'skyjo',win_direction:'low',end_mode:'target',target:100,min_players:2,max_players:8,revision:0},{id:'take',family_id:null,stock_key:'take-5',name:'Take 5',kind:'custom',win_direction:'low',end_mode:'manual',target:null,min_players:2,max_players:12,revision:0}]
+for(const [key,name,mode,target,min,max] of [['qwirkle','Qwirkle','manual',null,2,4],['sequence','Sequence','rounds',1,2,12],['trio','Trio','rounds',1,3,6],['mille-bornes','Mille Bornes','target',1000,2,6],['blank-slate','Blank Slate','target',25,3,8],['drawful-2','Drawful 2 (Netflix)','rounds',1,3,8]])games.push({id:key,stock_key:key,name,family_id:null,kind:'custom',win_direction:'high',end_mode:mode,target,min_players:min,max_players:max,revision:0})
 const players=[{id:player,family_id:family,user_id:user,name:'Alex',archived:false},{id:'p2',family_id:family,user_id:null,name:'Taylor',archived:false}]
+players.push({id:'p3',family_id:family,user_id:null,name:'Jordan',archived:false},{id:'p4',family_id:family,user_id:null,name:'Morgan',archived:false})
 test('mobile family game workflow, manual ending and championship',async({page})=>{
  const sessionUser={id:user,aud:'authenticated',role:'authenticated',email:'qa@example.invalid',app_metadata:{},user_metadata:{homeops_theme:'original'},created_at:'2026-01-01T00:00:00Z'}
  const token='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.'+Buffer.from(JSON.stringify({sub:user,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})).toString('base64url')+'.signature'
@@ -15,9 +17,9 @@ test('mobile family game workflow, manual ending and championship',async({page})
   if(p==='/auth/v1/token')return ok(route,session,headers)
   if(p==='/auth/v1/user')return ok(route,sessionUser,headers)
   if(p.endsWith('/rpc/gn_sync_family_players'))return ok(route,1,headers)
-  if(p.endsWith('/rpc/gn_start_game')){
+  if(p.endsWith('/rpc/gn_start_game')||p.endsWith('/rpc/gn_start_team_game')){
    const b=req.postDataJSON(),g=games.find(g=>g.id===b.p_game_id)
-   sessions.push({id:'session-'+sessions.length,family_id:family,game_id:g.id,rules:{...g,target:b.p_target??g.target},players:players.filter(p=>b.p_player_ids.includes(p.id)).map(({id,name})=>({id,name})),rounds:[],status:'active',revision:0,created_at:new Date().toISOString(),finished_at:null})
+   sessions.push({id:'session-'+sessions.length,family_id:family,game_id:g.id,rules:{...g,target:b.p_target??g.target},players:players.filter(p=>b.p_player_ids.includes(p.id)).map(({id,name})=>({...{id,name},...(b.p_teams?{team:b.p_teams[id]}:{})})),rounds:[],status:'active',revision:0,created_at:new Date().toISOString(),finished_at:null})
    return ok(route,sessions.at(-1).id,headers)
   }
   if(p.endsWith('/rpc/gn_leaderboard')){
@@ -48,7 +50,7 @@ test('mobile family game workflow, manual ending and championship',async({page})
  await expect(page.getByRole('heading',{name:'Game Night',exact:true})).toBeVisible()
  await expect(page.getByLabel('Choose family')).toHaveValue(family)
  await page.getByRole('button',{name:'Manage games'}).click()
- await page.getByRole('button',{name:'Edit default'}).click()
+ await page.locator('.gn-game-tile').filter({has:page.getByRole('heading',{name:'Skyjo',exact:true})}).getByRole('button',{name:'Edit default'}).click()
  await page.getByLabel('Default target score').fill('150')
  await page.getByRole('button',{name:'Save changes'}).click()
  await expect(page.getByText(/Target 150/)).toBeVisible()
@@ -75,4 +77,26 @@ test('mobile family game workflow, manual ending and championship',async({page})
  await page.getByRole('navigation',{name:'Game Night sections'}).getByRole('button',{name:'History'}).click()
  await expect(page.getByRole('button',{name:'View results'})).toBeVisible()
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(391)
+ await page.getByRole('navigation',{name:'Game Night sections'}).getByRole('button',{name:'Play',exact:true}).click()
+ for(const g of games) await expect(page.getByRole('heading',{name:g.name,exact:true})).toBeVisible()
+ await page.locator('.gn-game-tile').filter({has:page.getByRole('heading',{name:'Sequence',exact:true})}).getByRole('button',{name:'Play',exact:true}).click()
+ for(const name of ['Alex','Taylor','Jordan','Morgan'])await page.getByLabel(name,{exact:true}).check()
+ await expect(page.getByLabel('Play format')).toHaveValue('2')
+ await page.getByLabel('Jordan team',{exact:true}).selectOption('2')
+ await expect(page.getByRole('button',{name:'Start game'})).toBeDisabled()
+ await page.getByLabel('Jordan team',{exact:true}).selectOption('1')
+ await page.getByRole('button',{name:'Start game'}).click()
+ await page.getByLabel('Winning team').selectOption('team:1')
+ await page.getByRole('button',{name:'Save winner'}).click()
+ await expect(page.getByRole('heading',{name:/Team 1.*wins!/})).toBeVisible()
+ expect(sessions.at(-1).rounds[0].raw).toEqual({p1:1,p2:0,p3:1,p4:0})
+ await page.getByRole('navigation',{name:'Game Night sections'}).getByRole('button',{name:'Play',exact:true}).click()
+ await page.locator('.gn-game-tile').filter({has:page.getByRole('heading',{name:'Drawful 2 (Netflix)',exact:true})}).getByRole('button',{name:'Play',exact:true}).click()
+ for(const name of ['Alex','Taylor','Jordan'])await page.getByLabel(name,{exact:true}).check()
+ await page.getByRole('button',{name:'Start game'}).click()
+ await page.getByLabel('Alex score').fill('1200')
+ await page.getByLabel('Taylor score').fill('4500')
+ await page.getByLabel('Jordan score').fill('2000')
+ await page.getByRole('button',{name:'Save final scores'}).click()
+ await expect(page.getByRole('heading',{name:'Taylor wins!'})).toBeVisible()
 })
