@@ -29,3 +29,23 @@ handlers.click({target:{closest:()=>({dataset:{action:'editGame',id:'skyjo'}})}}
 assert.match(root.innerHTML,/Edit Skyjo/);
 assert.match(root.innerHTML,/name="target"[^>]+value="150"/);
 console.log('Game management rendering and Edit click tests passed.');
+
+await Promise.resolve();
+exec('sessions=[{id:"open-1",rules:SKYJO,players:[{id:"a",name:"A"},{id:"b",name:"B"}],rounds:[],status:"active",revision:0,created_at:"2026-11-29T21:00:00Z"},{id:"closed-1",rules:SKYJO,players:[{id:"a",name:"A"},{id:"b",name:"B"}],rounds:[],status:"completed",revision:1,created_at:"2026-11-29T21:00:00Z"}];view="home";render()');
+assert.match(root.innerHTML,/data-action="finish" data-id="open-1">End Game Now/);
+assert.doesNotMatch(root.innerHTML,/data-action="finish" data-id="closed-1"/);
+assert.match(root.innerHTML,/Ended manually · No winner/);
+assert.doesNotMatch(root.innerHTML,/Winner: A &amp; B/);
+exec('selected="open-1";view="session";render()');
+assert.match(root.innerHTML,/data-action="finish" data-id="open-1">End Game Now/);
+exec('selected="closed-1";render()');
+assert.match(root.innerHTML,/No rounds played · No winner/);
+assert.doesNotMatch(root.innerHTML,/data-action="finish"/);
+ctx.calls=[];ctx.confirm=()=>true;
+exec('updateScore=async(s,rounds,status)=>{calls.push({id:s.id,rounds,status})};selected="closed-1";view="home";render()');
+handlers.click({target:{closest:()=>({dataset:{action:"finish",id:"open-1"}})}});
+assert.equal(ctx.calls.length,1);assert.equal(ctx.calls[0].id,"open-1");assert.equal(ctx.calls[0].status,"completed");assert.equal(ctx.calls[0].rounds.length,0);
+await Promise.resolve();await Promise.resolve();ctx.confirm=()=>false;
+handlers.click({target:{closest:()=>({dataset:{action:"finish",id:"open-1"}})}});
+assert.equal(ctx.calls.length,1);
+console.log("Manual close rendering and action tests passed.");

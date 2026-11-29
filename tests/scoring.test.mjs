@@ -45,3 +45,8 @@ assert.throws(()=>validateGameTemplate({...draft,win_direction:"invalid"}));
 assert.equal(withTarget(SKYJO,150).target,150);
 assert.equal(SKYJO.target,100);
 console.log("Game template validation passed.");
+
+assert.deepEqual(leaders(s),[]);
+assert.deepEqual(leaders({...s,status:"completed"}),[]);
+assert.equal(isComplete({...s,status:"completed"}),false);
+console.log("Empty game result tests passed.");

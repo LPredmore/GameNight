@@ -32,3 +32,6 @@ Target-score game templates store a default. Each new session can override the d
 
 ### Editing game templates
 Family members can edit custom game names, scoring direction, end condition, default target/round count and player limits. Skyjo has a per-family editable default target; official rules remain fixed. Templates are independent of existing session snapshots. Apply `supabase/edit_game_templates.sql` after the target overrides migration. Custom edits use revision checking.
+
+### Manual game closure
+Every active scorecard can be ended from the dashboard or scorecard, irrespective of its configured ending condition. After confirmation, recorded scores determine winners; empty games are saved without a winner and do not count toward player wins. Apply `supabase/manual_game_end.sql` after prior migrations.

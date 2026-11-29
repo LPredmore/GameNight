@@ -14,7 +14,7 @@ export function scoreRound(session,raw,finisher=null){
  return {raw:{...raw},adjusted,finisher,recorded_at:new Date().toISOString()};
 }
 export function isComplete(session){const rules=session.rules, scores=Object.values(totals(session));return session.rounds.length>0&&(rules.end_mode==="target"&&scores.some(n=>n>=rules.target)||rules.end_mode==="rounds"&&session.rounds.length>=rules.target)}
-export function leaders(session){const scores=totals(session), values=Object.values(scores);if(!values.length)return [];const best=session.rules.win_direction==="low"?Math.min(...values):Math.max(...values);return session.players.filter(p=>scores[p.id]===best)}
+export function leaders(session){if(!session.rounds.length)return [];const scores=totals(session), values=Object.values(scores);if(!values.length)return [];const best=session.rules.win_direction==="low"?Math.min(...values):Math.max(...values);return session.players.filter(p=>scores[p.id]===best)}
 
 export function withTarget(rules,value){
  if(rules.end_mode!=="target")throw Error("This game does not use a target score.");
