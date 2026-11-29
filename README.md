@@ -1,4 +1,4 @@
-# GameNight
+# Game Night
 
 Mobile-first family game scorekeeper. Skyjo Classic is built in; family groups can define custom cumulative-score games.
 
@@ -23,3 +23,6 @@ The project connection uses only the public publishable key. No privileged keys 
 MVP: account signup/signin, groups, players, custom cumulative games, Skyjo scoring, history. No card simulation, per-card entry, guest device-only mode, group removal/ownership transfer, invitation rotation, password reset UI, offline queue, or native mobile app yet. Group members are trusted collaborators who can add games and edit scorecards. Completed games may be reopened by undoing the last round. Totals and penalties are calculated on the client and independently checked by a server-side trigger. The server validates group roster membership, rule snapshots, score ranges, penalties, completion, append/undo transitions and version conflicts. End-to-end auth/browser and multi-device testing required before public deployment.
 
 Skyjo rules reference: https://magilano.com/en/products/skyjo ; https://www.philibertnet.com/fr/product/attachment/5943
+
+## Cloudflare Pages
+Build command: `npm run build`; output directory: `dist`; production branch: `main`. The build copies only public frontend assets, not migrations, tests or source control metadata.
