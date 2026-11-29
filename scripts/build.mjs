@@ -1,4 +1,15 @@
-import {mkdir,copyFile,rm} from 'node:fs/promises';
+import {mkdir,copyFile,rm,readFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
 await rm('dist',{recursive:true,force:true});
 await mkdir('dist',{recursive:true});
-for(const file of ['index.html','app.js','style.css','scoring.mjs','_headers']) await copyFile(file,'dist/'+file);
+const hash=s=>createHash('sha256').update(s).digest('hex').slice(0,16);
+const scoring=await readFile('scoring.mjs','utf8');
+const scoringName='scoring.'+hash(scoring)+'.mjs';
+const app=(await readFile('app.js','utf8')).replace('"./scoring.mjs"','"./'+scoringName+'"');
+const appName='app.'+hash(app)+'.js';
+const css=await readFile('style.css','utf8');
+const cssName='style.'+hash(css)+'.css';
+const html=(await readFile('index.html','utf8')).replace('./app.js','./'+appName).replace('./style.css','./'+cssName);
+await Promise.all([writeFile('dist/'+scoringName,scoring),writeFile('dist/'+appName,app),writeFile('dist/'+cssName,css),writeFile('dist/index.html',html)]);
+for(const file of ['app.js','style.css','scoring.mjs','_headers']) await copyFile(file,'dist/'+file);
+console.log('Published versioned assets:',appName,scoringName,cssName);

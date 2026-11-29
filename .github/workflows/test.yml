@@ -10,3 +10,4 @@ jobs:
           node-version: '22'
       - run: node --check app.js
       - run: npm test
+      - run: npm run build
