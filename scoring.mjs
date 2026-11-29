@@ -15,3 +15,11 @@ export function scoreRound(session,raw,finisher=null){
 }
 export function isComplete(session){const rules=session.rules, scores=Object.values(totals(session));return session.rounds.length>0&&(rules.end_mode==="target"&&scores.some(n=>n>=rules.target)||rules.end_mode==="rounds"&&session.rounds.length>=rules.target)}
 export function leaders(session){const scores=totals(session), values=Object.values(scores);if(!values.length)return [];const best=session.rules.win_direction==="low"?Math.min(...values):Math.max(...values);return session.players.filter(p=>scores[p.id]===best)}
+
+export function withTarget(rules,value){
+ if(rules.end_mode!=="target")throw Error("This game does not use a target score.");
+ if((typeof value!=="number"&&typeof value!=="string")||String(value).trim()==="")throw Error("Enter a target score.");
+ const target=Number(value);
+ if(!Number.isSafeInteger(target)||target<1||target>1000000)throw Error("Target score must be a whole number from 1 to 1,000,000.");
+ return {...rules,target};
+}

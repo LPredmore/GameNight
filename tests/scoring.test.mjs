@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {SKYJO,totals,scoreRound,isComplete,leaders} from '../scoring.mjs';
+import {SKYJO,totals,scoreRound,isComplete,leaders,withTarget} from '../scoring.mjs';
 const s={rules:SKYJO,players:[{id:'a',name:'A'},{id:'b',name:'B'}],rounds:[],status:'active'};
 assert.equal(scoreRound(s,{a:10,b:10},'a').adjusted.a,20);
 assert.equal(scoreRound(s,{a:5,b:10},'a').adjusted.a,5);
@@ -14,3 +14,21 @@ const c={...s,rules:{...SKYJO,kind:'custom',win_direction:'high',end_mode:'round
 const cf={...c,rounds:[scoreRound(c,{a:-10,b:25})]};
 assert.equal(isComplete(cf),true);assert.equal(leaders(cf)[0].id,'b');
 console.log('Scoring tests passed.');
+
+const longer=withTarget(SKYJO,"150");
+assert.equal(SKYJO.target,100);
+assert.equal(longer.target,150);
+assert.equal(isComplete({...f,rules:longer}),false);
+const longerSession={...f,rules:longer,rounds:[...f.rounds,scoreRound({...f,rules:longer},{a:25,b:5},'a')]};
+assert.equal(isComplete(longerSession),true);
+assert.equal(isComplete({...f,rules:withTarget(SKYJO,80)}),true);
+assert.equal(isComplete({...f,rules:withTarget(SKYJO,101)}),false);
+const high={...c.rules,end_mode:'target',target:50};
+assert.equal(withTarget(high,25).target,25);
+assert.equal(high.target,50);
+for(const x of ["",0,-1,1.5,1000001,NaN,null,true])assert.throws(()=>withTarget(SKYJO,x));
+assert.throws(()=>withTarget(c.rules,20));
+const dip={...s,rules:withTarget(SKYJO,150),rounds:[{adjusted:{a:100,b:10}},{adjusted:{a:-24,b:5}}]};
+assert.equal(isComplete({...dip,rules:withTarget(SKYJO,90)}),false);
+assert.equal(isComplete({...dip,rules:withTarget(SKYJO,90),rounds:dip.rounds.slice(0,-1)}),true);
+console.log('Target override tests passed.');

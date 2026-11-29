@@ -26,3 +26,6 @@ Skyjo rules reference: https://magilano.com/en/products/skyjo ; https://www.phil
 
 ## Cloudflare Pages
 Build command: `npm run build`; output directory: `dist`; production branch: `main`. The build copies only public frontend assets, not migrations, tests or source control metadata.
+
+### Target score overrides
+Target-score game templates store a default. Each new session can override the default and active sessions can update their own target without changing the template. Lowering the target to a reached total completes the session after confirmation. Undo recalculates completion against the current target. Apply `supabase/target_overrides.sql` after the original scorecard validation migration.
