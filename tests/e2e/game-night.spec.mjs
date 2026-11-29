@@ -24,7 +24,7 @@ test('mobile family game workflow, manual ending and championship',async({page})
    const b=req.postDataJSON();return ok(route,[{player_id:'p2',player_name:'Taylor',game_id:b.p_game_id,game_name:b.p_game_id?'Skyjo':null,win_direction:b.p_game_id?'low':null,games_played:1,total_score:10,average_score:10,average_championship_points:0,wins:1,game_types:1,rule_variants:1,eligible:b.p_min_games<=1,championship_rank:b.p_min_games<=1?1:null}],headers)
   }
   if(p.endsWith('/family_memberships'))return ok(route,[{family_id:family,user_id:user,family_groups:{id:family,name:'QA Family',timezone:'America/Chicago'}}],headers)
-  if(p.endsWith('/gn_games'))return ok(route,games,headers)
+  if(p.endsWith('/gn_games')){expect(url.searchParams.get('or')).toBe('(family_id.is.null,family_id.eq.'+family+')');return ok(route,games,headers)}
   if(p.endsWith('/gn_players'))return ok(route,players,headers)
   if(p.endsWith('/gn_family_game_settings')){
    if(method==='POST'){settings=[req.postDataJSON()];return route.fulfill({status:201,headers})}

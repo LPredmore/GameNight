@@ -10,7 +10,7 @@ export function createGameNightApi(db:SupabaseClient,familyId:string){
  async load(){
   checked(await db.rpc('gn_sync_family_players',{p_family_id:familyId}))
   const [games,players,settings,active,history,members]=await Promise.all([
-   db.from('gn_games').select('*').order('name'),
+   db.from('gn_games').select('*').or('family_id.is.null,family_id.eq.'+familyId).order('name'),
    scope('gn_players').order('name'),scope('gn_family_game_settings'),
    scope('gn_sessions').eq('status','active').order('created_at',{ascending:false}),
    db.from('gn_sessions').select('*',{count:'exact'}).eq('family_id',familyId).eq('status','completed').order('finished_at',{ascending:false}).order('id').range(0,HISTORY_PAGE-1),
