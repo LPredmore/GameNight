@@ -13,13 +13,13 @@ Mobile-first family game scorekeeper. Skyjo Classic is built in; family groups c
 ## Start
 Serve the repository root as static files, e.g. `python -m http.server 8000`; open http://localhost:8000. The app loads the pinned Supabase JS client from esm.sh. Production hosting requires HTTPS, allowed auth redirect URLs, and email confirmation settings appropriate to your environment. Cloudflare Pages can host these static files without a build command.
 
-The project connection uses only the public publishable key. No privileged keys are present. The SQL schema in `supabase/schema.sql` installs prefixed tables, RLS and group-join RPC. Apply once to a clean compatible project; do not reapply to an existing schema. Existing OurStory legacy tables are not dropped.
+The project connection uses only the public publishable key. No privileged keys are present. The SQL schema in `supabase/schema.sql` installs prefixed tables, RLS and group-join RPC. Apply once to a clean compatible project, then apply `supabase/validate_scorecards.sql`; do not reapply to an existing schema. Existing OurStory legacy tables are not dropped.
 
 ## Checks
 `node tests/scoring.test.mjs`
 `node --check app.js` (with package.json type module).
 
 ## Scope
-MVP: account signup/signin, groups, players, custom cumulative games, Skyjo scoring, history. No card simulation, per-card entry, guest device-only mode, group removal/ownership transfer, invitation rotation, password reset UI, offline queue, or native mobile app yet. Group members are trusted collaborators who can add games and edit scorecards. Completed games may be reopened by undoing the last round. Totals and penalties are computed on the client; server enforces group access, structural checks and version conflicts. End-to-end auth/browser and multi-device testing required before public deployment.
+MVP: account signup/signin, groups, players, custom cumulative games, Skyjo scoring, history. No card simulation, per-card entry, guest device-only mode, group removal/ownership transfer, invitation rotation, password reset UI, offline queue, or native mobile app yet. Group members are trusted collaborators who can add games and edit scorecards. Completed games may be reopened by undoing the last round. Totals and penalties are calculated on the client and independently checked by a server-side trigger. The server validates group roster membership, rule snapshots, score ranges, penalties, completion, append/undo transitions and version conflicts. End-to-end auth/browser and multi-device testing required before public deployment.
 
 Skyjo rules reference: https://magilano.com/en/products/skyjo ; https://www.philibertnet.com/fr/product/attachment/5943
