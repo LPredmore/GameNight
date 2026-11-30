@@ -1,11 +1,12 @@
+export type PlayFormat='individual'|'optional'|'teams'
 export type Direction='low'|'high'
 export type EndMode='target'|'rounds'|'manual'
-export type Rules={name:string;kind:'skyjo'|'custom';win_direction:Direction;end_mode:EndMode;target:number|null;min_players:number;max_players:number}
+export type Rules={name:string;kind:'skyjo'|'custom';win_direction:Direction;end_mode:EndMode;target:number|null;min_players:number;max_players:number;play_format?:PlayFormat}
 export type Game=Rules&{id:string;family_id:string|null;stock_key:string|null;revision:number}
 export type Player={id:string;family_id:string;user_id:string|null;name:string;archived:boolean}
 export type Participant={id:string;name:string;team?:number}
 export type Round={raw:Record<string,number>;adjusted:Record<string,number>;finisher:string|null;recorded_at:string}
 export type Scorecard={id:string;family_id:string;game_id:string;rules:Rules;players:Participant[];rounds:Round[];status:'active'|'completed';revision:number;created_at:string;finished_at:string|null}
-export type Standing={player_id:string;player_name:string;game_id:string|null;game_name:string|null;win_direction:Direction|null;games_played:number;total_score:number|null;average_score:number|null;average_championship_points:number;wins:number;game_types:number;rule_variants:number;eligible:boolean;championship_rank:number|null}
+export type Standing={player_id:string;player_name:string;game_id:string|null;game_name:string|null;win_direction:Direction|null;games_played:number;total_score:number|null;average_score:number|null;average_championship_points:number;wins:number;game_types:number;rule_variants:number;eligible:boolean;championship_rank:number|null;individual_games:number;team_games:number;rank_basis:'raw'|'placement'}
 export type Family={id:string;name:string;timezone:string}
 export type GameSettings={family_id:string;game_id:string;default_target:number}

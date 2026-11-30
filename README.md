@@ -10,3 +10,5 @@ Copy `src/game-night/` into HomeOps HQ's src tree. Render `<GameNight db={db} fa
 
 ## Additional stock games
 Qwirkle, Sequence, Trio, Mille Bornes, Blank Slate and Drawful 2 (Netflix). Sequence and Trio record a winner instead of invented numerical placements; their individual-game standings show win rate. Equal-sized teams are supported for Sequence, Trio and Mille Bornes, with championship points normalized by competing sides. Mille Bornes defaults to modern 1,000-mile race scoring. Drawful 2 records the final displayed scores manually; no Netflix integration. Family Hub migration is maintained in HomeOps HQ.
+
+Custom games support individual-only, optional-team, and team-only play formats. Team-only games require an even eligible player count of at least four. Teams must be equal-sized. The leaderboard uses the format-aware RPC, with all/individual/team filters; mixed/team and winner-only standings rank by normalized placement, while raw-score averages remain visible. Purely individual numeric games rank by raw averages. 

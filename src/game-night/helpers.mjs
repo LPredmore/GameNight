@@ -15,14 +15,18 @@ export function championshipPoints(place,playerCount,tied=1){
 }
 
 export const winnerOnly=key=>key==='sequence'||key==='trio'
-export const teamCapable=key=>['sequence','trio','mille-bornes'].includes(key)
-export function teamOptions(key,count){
+const stockTeams=key=>['sequence','trio','mille-bornes'].includes(key)
+export function playFormat(game){return typeof game==='object'&&game!==null?(game.play_format??(stockTeams(game.stock_key)?'optional':'individual')):stockTeams(game)?'optional':'individual'}
+export const teamCapable=game=>playFormat(game)!=='individual'
+export function teamOptions(game,count){
+ const key=typeof game==='object'&&game!==null?game.stock_key:game
+ if(!teamCapable(game)||typeof game==='object'&&game!==null&&(count<game.min_players||count>game.max_players))return []
  if(key==='sequence')return [2,3].filter(n=>count>n&&count%n===0&&[4,6,8,9,10,12].includes(count))
  if(key==='trio'||key==='mille-bornes')return [4,6].includes(count)?[count/2]:[]
- return []
+ return Array.from({length:Math.max(0,Math.min(10,Math.floor(count/2))-1)},(_,i)=>i+2).filter(n=>count%n===0)
 }
 export function individualAllowed(game,count){
- if(count<game.min_players||count>game.max_players)return false
+ if(playFormat(game)==='teams'||count<game.min_players||count>game.max_players)return false
  if(game.stock_key==='sequence'||game.stock_key==='mille-bornes')return count===2||count===3
  return true
 }
@@ -40,5 +44,5 @@ export function stockDescription(game){
  if(winnerOnly(game.stock_key))return 'Record the winner · '+(teamCapable(game.stock_key)?'Individual or team play':'Individual play')
  if(game.stock_key==='drawful-2')return 'Enter the final Netflix scoreboard · Highest score wins'
  if(game.stock_key==='mille-bornes')return 'Highest mileage · Target '+game.target+' miles · Individual or team play'
- return describeRules(game)
+ return describeRules(game)+(playFormat(game)==='teams'?' · Teams only':playFormat(game)==='optional'?' · Individual or team play':'')
 }

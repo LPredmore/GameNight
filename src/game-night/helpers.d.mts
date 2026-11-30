@@ -6,8 +6,9 @@ export function championshipPoints(place:number,playerCount:number,tied?:number)
 
 import type {Game,Participant} from './types'
 export function winnerOnly(key:string|null|undefined):boolean
-export function teamCapable(key:string|null|undefined):boolean
-export function teamOptions(key:string|null|undefined,count:number):number[]
+export function playFormat(game:Game|string|null|undefined):'individual'|'optional'|'teams'
+export function teamCapable(game:Game|string|null|undefined):boolean
+export function teamOptions(game:Game|string|null|undefined,count:number):number[]
 export function individualAllowed(game:Game,count:number):boolean
 export function validTeams(ids:string[],assignments:Record<string,number>,teamCount:number):boolean
 export function competingSides(players:Participant[]):{id:string;label:string;players:Participant[]}[]

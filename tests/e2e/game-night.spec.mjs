@@ -22,8 +22,8 @@ test('mobile family game workflow, manual ending and championship',async({page})
    sessions.push({id:'session-'+sessions.length,family_id:family,game_id:g.id,rules:{...g,target:b.p_target??g.target},players:players.filter(p=>b.p_player_ids.includes(p.id)).map(({id,name})=>({...{id,name},...(b.p_teams?{team:b.p_teams[id]}:{})})),rounds:[],status:'active',revision:0,created_at:new Date().toISOString(),finished_at:null})
    return ok(route,sessions.at(-1).id,headers)
   }
-  if(p.endsWith('/rpc/gn_leaderboard')){
-   const b=req.postDataJSON();return ok(route,[{player_id:'p2',player_name:'Taylor',game_id:b.p_game_id,game_name:b.p_game_id?'Skyjo':null,win_direction:b.p_game_id?'low':null,games_played:1,total_score:10,average_score:10,average_championship_points:0,wins:1,game_types:1,rule_variants:1,eligible:b.p_min_games<=1,championship_rank:b.p_min_games<=1?1:null}],headers)
+  if(p.endsWith('/rpc/gn_leaderboard_by_format')){
+   const b=req.postDataJSON();return ok(route,[{player_id:'p2',player_name:'Taylor',game_id:b.p_game_id,game_name:b.p_game_id?'Skyjo':null,win_direction:b.p_game_id?'low':null,games_played:1,total_score:10,average_score:10,average_championship_points:0,wins:1,game_types:1,rule_variants:1,eligible:b.p_min_games<=1,championship_rank:b.p_min_games<=1?1:null,individual_games:b.p_format==='teams'?0:1,team_games:b.p_format==='teams'?1:0,rank_basis:b.p_game_id&&b.p_format!=='teams'?'raw':'placement'}],headers)
   }
   if(p.endsWith('/family_memberships'))return ok(route,[{family_id:family,user_id:user,family_groups:{id:family,name:'QA Family',timezone:'America/Chicago'}}],headers)
   if(p.endsWith('/gn_games')){expect(url.searchParams.get('or')).toBe('(family_id.is.null,family_id.eq.'+family+')');return ok(route,games,headers)}
@@ -74,6 +74,8 @@ test('mobile family game workflow, manual ending and championship',async({page})
  await expect(page.getByRole('heading',{name:'Taylor leads'})).toBeVisible()
  await page.getByLabel('Competition').selectOption('sky')
  await expect(page.getByRole('heading',{name:'Skyjo leaderboard'})).toBeVisible()
+ await page.getByLabel('Play format',{exact:true}).selectOption('teams')
+ await expect(page.getByRole('columnheader',{name:'Avg placement'})).toBeVisible()
  await page.getByRole('navigation',{name:'Game Night sections'}).getByRole('button',{name:'History'}).click()
  await expect(page.getByRole('button',{name:'View results'})).toBeVisible()
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(391)

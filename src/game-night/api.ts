@@ -21,7 +21,7 @@ export function createGameNightApi(db:SupabaseClient,familyId:string){
   return {games:checked(games) as Game[],players:roster,settings:checked(settings) as GameSettings[],active:checked(active) as Scorecard[],history:checked(history) as Scorecard[],historyCount:history.count??0,current}
  },
  async historyPage(page:number){const r=await db.from('gn_sessions').select('*',{count:'exact'}).eq('family_id',familyId).eq('status','completed').order('finished_at',{ascending:false}).order('id').range(page*HISTORY_PAGE,(page+1)*HISTORY_PAGE-1);return {rows:checked(r) as Scorecard[],count:r.count??0}},
- async leaderboard(gameId:string,from:string,to:string,min:number){return checked(await db.rpc('gn_leaderboard',{p_family_id:familyId,p_from:from||null,p_to:to||null,p_game_id:gameId||null,p_min_games:min})) as Standing[]},
+ async leaderboard(gameId:string,from:string,to:string,min:number,format:string){return checked(await db.rpc('gn_leaderboard_by_format',{p_family_id:familyId,p_from:from||null,p_to:to||null,p_game_id:gameId||null,p_min_games:min,p_format:format})) as Standing[]},
  async start(gameId:string,players:string[],target:number|null,teams?:Record<string,number>){const params={p_family_id:familyId,p_game_id:gameId,p_player_ids:players,p_target:target};return checked(await (teams?db.rpc('gn_start_team_game',{...params,p_teams:teams}):db.rpc('gn_start_game',params))) as string},
  async update(card:Scorecard,changes:Partial<Pick<Scorecard,'rounds'|'status'|'rules'>>){
   const result=checked(await db.from('gn_sessions').update({...changes,revision:card.revision+1}).eq('family_id',familyId).eq('id',card.id).eq('revision',card.revision).select('*').maybeSingle())
@@ -29,7 +29,12 @@ export function createGameNightApi(db:SupabaseClient,familyId:string){
   return result as Scorecard
  },
  async saveGame(draft:Record<string,unknown>,existing?:Game){
-  const values=validateGameTemplate(draft)
+  const validated=validateGameTemplate(draft)
+  const format=String(draft.play_format??'individual')
+  if(!['individual','optional','teams'].includes(format))throw Error('Choose a valid play format.')
+  const minimum=Math.max(4,validated.min_players)
+  if(format==='teams'&&minimum+(minimum%2)>validated.max_players)throw Error('Team-only games need a player range that permits at least two equal teams.')
+  const values={...validated,play_format:format}
   if(existing){
    const data=checked(await db.from('gn_games').update({...values,revision:existing.revision+1}).eq('family_id',familyId).eq('id',existing.id).eq('revision',existing.revision).select('id').maybeSingle())
    if(!data)throw Error('Game settings changed. Refresh and try again.')

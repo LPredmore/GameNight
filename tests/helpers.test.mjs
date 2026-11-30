@@ -18,3 +18,9 @@ const teamPlayers=[{id:'a',name:'A',team:1},{id:'b',name:'B',team:2},{id:'c',nam
 assert.equal(competingSides(teamPlayers).length,2)
 assert.deepEqual(expandSideScores(teamPlayers,{'team:1':1,'team:2':0}),{a:1,b:0,c:1,d:0})
 assert.equal(winnerOnly('trio'),true)
+
+const optional={stock_key:null,play_format:'optional',min_players:2,max_players:20}
+assert.deepEqual(teamOptions(optional,8),[2,4])
+assert.deepEqual(teamOptions(optional,12),[2,3,4,6])
+assert.deepEqual(teamOptions({...optional,play_format:'individual'},8),[])
+assert.equal(individualAllowed({...optional,play_format:'teams'},4),false)
