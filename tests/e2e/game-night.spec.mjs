@@ -23,11 +23,11 @@ test('mobile family game workflow, manual ending and championship',async({page})
    return ok(route,sessions.at(-1).id,headers)
   }
   if(p.endsWith('/rpc/gn_leaderboard_by_format')){
-   const b=req.postDataJSON();return ok(route,[{player_id:'p2',player_name:'Taylor',game_id:b.p_game_id,game_name:b.p_game_id?'Skyjo':null,win_direction:b.p_game_id?'low':null,games_played:1,total_score:10,average_score:10,average_championship_points:0,wins:1,game_types:1,rule_variants:1,eligible:b.p_min_games<=1,championship_rank:b.p_min_games<=1?1:null,individual_games:b.p_format==='teams'?0:1,team_games:b.p_format==='teams'?1:0,rank_basis:b.p_game_id&&b.p_format!=='teams'?'raw':'placement'}],headers)
+   const b=req.postDataJSON();expect(b.p_family_id).toBe(family);return ok(route,[{player_id:'p1',player_name:'Alex',game_id:b.p_game_id,game_name:b.p_game_id?'Skyjo':null,win_direction:b.p_game_id?'low':null,games_played:1,total_score:10,average_score:10,average_championship_points:0,wins:1,game_types:1,rule_variants:1,eligible:b.p_min_games<=1,championship_rank:b.p_min_games<=1?1:null,individual_games:b.p_format==='teams'?0:1,team_games:b.p_format==='teams'?1:0,rank_basis:b.p_game_id&&b.p_format!=='teams'?'raw':'placement'}],headers)
   }
   if(p.endsWith('/family_memberships'))return ok(route,[{family_id:family,user_id:user,family_groups:{id:family,name:'QA Family',timezone:'America/Chicago'}}],headers)
   if(p.endsWith('/gn_games')){expect(url.searchParams.get('or')).toBe('(family_id.is.null,family_id.eq.'+family+')');return ok(route,games,headers)}
-  if(p.endsWith('/gn_players'))return ok(route,players,headers)
+  if(p.endsWith('/gn_players')){if(method==='POST'){const b=req.postDataJSON();expect(b.family_id).toBe(family);const guest={id:'guest-'+players.length,user_id:null,archived:false,...b};players.push(guest);return ok(route,guest,headers)}return ok(route,players,headers)}
   if(p.endsWith('/gn_family_game_settings')){
    if(method==='POST'){settings=[req.postDataJSON()];return route.fulfill({status:201,headers})}
    return ok(route,settings,headers)
@@ -58,6 +58,11 @@ test('mobile family game workflow, manual ending and championship',async({page})
  await page.locator('.gn-game-tile').filter({has:page.getByRole('heading',{name:'Skyjo',exact:true})}).getByRole('button',{name:'Play',exact:true}).click()
  await expect(page.getByLabel('Target score for this game')).toHaveValue('150')
  await page.getByLabel('Alex',{exact:true}).check()
+ await page.getByLabel('Guest name',{exact:true}).fill('Casey')
+ await page.getByRole('button',{name:'Add guest',exact:true}).click()
+ await expect(page.getByLabel('Casey',{exact:true})).toBeChecked()
+ await expect(page.getByLabel('Alex',{exact:true})).toBeChecked()
+ await page.getByLabel('Casey',{exact:true}).uncheck()
  await page.getByLabel('Taylor',{exact:true}).check()
  await page.getByRole('button',{name:'Start game'}).click()
  await page.getByLabel('Alex score').fill('20')
@@ -71,7 +76,9 @@ test('mobile family game workflow, manual ending and championship',async({page})
  await page.getByRole('navigation',{name:'Game Night sections'}).getByRole('button',{name:'Standings'}).click()
  await expect(page.getByText('Provisional',{exact:true})).toBeVisible()
  await page.getByLabel('Minimum games to qualify').fill('1')
- await expect(page.getByRole('heading',{name:'Taylor leads'})).toBeVisible()
+ await expect(page.getByRole('heading',{name:'Alex leads'})).toBeVisible()
+ await expect(page.locator('.gn-leader-table')).not.toContainText('Taylor')
+ await expect(page.locator('.gn-leader-table')).not.toContainText('Casey')
  await page.getByLabel('Competition').selectOption('sky')
  await expect(page.getByRole('heading',{name:'Skyjo leaderboard'})).toBeVisible()
  await page.getByLabel('Play format',{exact:true}).selectOption('teams')
