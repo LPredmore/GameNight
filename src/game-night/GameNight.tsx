@@ -1,5 +1,6 @@
 import {useCallback,useEffect,useMemo,useRef,useState,type FormEvent,type ReactNode} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
+import type {Database} from '../lib/database.types'
 import {ArrowLeft,ArrowRight,BarChart3,Check,ChevronLeft,ChevronRight,Clock3,Dices,Flag,History,Medal,Pencil,Play,Plus,RefreshCw,Settings2,Target,Trophy,Undo2,Users,X} from 'lucide-react'
 import type {Family,Game,Player,Scorecard,Standing} from './types'
 import {createGameNightApi,errorText,HISTORY_PAGE} from './api'
@@ -19,11 +20,11 @@ function Heading({title,subtitle,action}:{title:string;subtitle:string;action?:R
 function GameMark({game}:{game:Pick<Game,'stock_key'|'name'>}){const symbols:Record<string,string>={skyjo:'12', 'take-5':'5','flip-7':'7','5-crowns':'♛',qwirkle:'◆',sequence:'▦',trio:'3','mille-bornes':'1000','blank-slate':'Aa','drawful-2':'✎'};return <span className={'gn-game-mark gn-mark-'+(game.stock_key??'custom')} aria-hidden="true">{symbols[game.stock_key??'']??<Dices size={25}/>}</span>}
 function Confirm({title,description,onYes,onNo,busy}:{title:string;description:string;onYes:()=>void;onNo:()=>void;busy:boolean}){return <div className="overlay" onKeyDown={e=>{if(e.key==='Escape'&&!busy)onNo()}}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="gn-confirm-title"><div className="modal-title"><h2 id="gn-confirm-title">{title}</h2><button className="icon-btn" aria-label="Cancel" onClick={onNo} disabled={busy}><X/></button></div><p className="muted">{description}</p><div className="gn-actions"><Btn secondary onClick={onNo} disabled={busy}>Cancel</Btn><Btn danger onClick={onYes} disabled={busy}>Confirm</Btn></div></section></div>}
 type Confirmation={title:string;description:string;run:()=>Promise<void>}
-export default function GameNight(props:{db:SupabaseClient;family:Family;onManageFamily?:()=>void}){
+export default function GameNight(props:{db:SupabaseClient<Database>;family:Family;onManageFamily?:()=>void}){
  // Keying by family prevents a pending response from displaying another family's data.
  return <GameNightFamily key={props.family.id} {...props}/>
 }
-function GameNightFamily({db,family,onManageFamily}:{db:SupabaseClient;family:Family;onManageFamily?:()=>void}){
+function GameNightFamily({db,family,onManageFamily}:{db:SupabaseClient<Database>;family:Family;onManageFamily?:()=>void}){
  const api=useMemo(()=>createGameNightApi(db,family.id),[db,family.id])
  const [data,setData]=useState<Data|null>(null),[tab,setTab]=useState<Tab>('play'),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false)
  const [card,setCard]=useState<Scorecard|null>(null),[starting,setStarting]=useState<Game|null>(null),[editing,setEditing]=useState<Game|'new'|null>(null),[confirm,setConfirm]=useState<Confirmation|null>(null)

@@ -1,0 +1,21 @@
+{
+  "canonical": "LPredmore/HomeOps-HQ",
+  "commit": "7a1f3062343ff02a5227d2f71d8229c56428c6e2",
+  "source": "src/lib/database.types.ts",
+  "tables": [
+    "family_groups",
+    "family_memberships",
+    "profiles",
+    "gn_games",
+    "gn_players",
+    "gn_family_game_settings",
+    "gn_sessions"
+  ],
+  "functions": [
+    "gn_leaderboard_by_format",
+    "gn_start_game",
+    "gn_start_team_game",
+    "gn_sync_family_players"
+  ],
+  "migration": "20261130020449"
+}
