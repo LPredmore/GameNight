@@ -2,6 +2,7 @@ import {test,expect} from '@playwright/test'
 const family='family-qa',user='qa-user',player='p1'
 const games=[{id:'sky',family_id:null,stock_key:'skyjo',name:'Skyjo',kind:'skyjo',win_direction:'low',end_mode:'target',target:100,min_players:2,max_players:8,revision:0},{id:'take',family_id:null,stock_key:'take-5',name:'Take 5',kind:'custom',win_direction:'low',end_mode:'manual',target:null,min_players:2,max_players:12,revision:0}]
 for(const [key,name,mode,target,min,max] of [['qwirkle','Qwirkle','manual',null,2,4],['sequence','Sequence','rounds',1,2,12],['trio','Trio','rounds',1,3,6],['mille-bornes','Mille Bornes','target',1000,2,6],['blank-slate','Blank Slate','target',25,3,8],['drawful-2','Drawful 2 (Netflix)','rounds',1,3,8]])games.push({id:key,stock_key:key,name,family_id:null,kind:'custom',win_direction:'high',end_mode:mode,target,min_players:min,max_players:max,revision:0})
+for(const game of games){game.play_format=['sequence','trio','mille-bornes'].includes(game.stock_key)?'optional':'individual';game.created_at='2026-01-01T00:00:00Z'}
 const players=[{id:player,family_id:family,user_id:user,name:'Alex',archived:false},{id:'p2',family_id:family,user_id:null,name:'Taylor',archived:false}]
 players.push({id:'p3',family_id:family,user_id:null,name:'Jordan',archived:false},{id:'p4',family_id:family,user_id:null,name:'Morgan',archived:false})
 test('mobile family game workflow, manual ending and championship',async({page})=>{
