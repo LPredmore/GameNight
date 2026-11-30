@@ -8,7 +8,7 @@ function choice<T extends string>(x:unknown,values:readonly T[]):T{const v=value
 const scores=(x:Json|undefined)=>Object.fromEntries(Object.entries(obj(x)).map(([k,v])=>[k,num(v)]))
 const array=(x:Json):Json[]=>{if(!Array.isArray(x))throw Error('Invalid scorecard list');return x}
 export function decodeRules(x:Json):Rules{const r=obj(x);return {name:str(r.name),kind:choice(r.kind,['skyjo','custom'] as const),win_direction:choice(r.win_direction,['low','high'] as const),end_mode:choice(r.end_mode,['target','rounds','manual'] as const),target:r.target===null?null:num(r.target),min_players:num(r.min_players),max_players:num(r.max_players),...(r.play_format===undefined?{}:{play_format:choice(r.play_format,['individual','optional','teams'] as const)})}}
-export function decodeGame(r:Tables['gn_games']['Row']):Game{return {...r,...decodeRules(r)}}
+export function decodeGame(r:Tables['gn_games']['Row']):Game{return {...r,...decodeRules(r),play_format:choice(r.play_format,['individual','optional','teams'] as const)}}
 export function decodeCard(r:Tables['gn_sessions']['Row']):Scorecard{
  const players:Participant[]=array(r.players).map(x=>{const p=obj(x);return {id:str(p.id),name:str(p.name),...(p.team===undefined?{}:{team:num(p.team)})}})
  const rounds:Round[]=array(r.rounds).map(x=>{const v=obj(x);return {raw:scores(v.raw),adjusted:scores(v.adjusted),finisher:v.finisher===null||v.finisher===undefined?null:str(v.finisher),recorded_at:typeof v.recorded_at==='string'?v.recorded_at:r.created_at}})

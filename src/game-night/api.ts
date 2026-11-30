@@ -44,7 +44,7 @@ export function createGameNightApi(db:SupabaseClient<Database>,familyId:string){
  },
  async setDefault(gameId:string,target:number){checked(await db.from('gn_family_game_settings').upsert({family_id:familyId,game_id:gameId,default_target:target},{onConflict:'family_id,game_id'}))},
  async resetDefault(gameId:string){checked(await db.from('gn_family_game_settings').delete().eq('family_id',familyId).eq('game_id',gameId))},
- async addGuest(name:string){const clean=name.trim();if(!clean||clean.length>80)throw Error('Enter a guest name of 1–80 characters.');return checked(await db.from('gn_players').insert({family_id:familyId,name:clean}).select('*').single())},
+ async addGuest(name:string){const clean=name.trim();if(!clean||clean.length>80)throw Error('Enter a guest name of 1–80 characters.');const guest=checked(await db.from('gn_players').insert({family_id:familyId,name:clean}).select('*').single());if(!guest)throw Error('Guest was not returned');return guest},
  async editPlayer(playerId:string,changes:Partial<Pick<Player,'name'|'archived'>>){const r=checked(await db.from('gn_players').update(changes).eq('family_id',familyId).eq('id',playerId).select('id').maybeSingle());if(!r)throw Error('Player not found.')}
  }
 }
